@@ -1285,7 +1285,19 @@ BOOST_MATH_GPU_ENABLED T ibeta_imp(T a, T b, T x, const Policy& pol, bool inv, b
       {
          *p_derivative = 1 / (constants::pi<T>() * sqrt(y * x));
       }
-      T p = invert ? asin(sqrt(y)) / constants::half_pi<T>() : asin(sqrt(x)) / constants::half_pi<T>();
+      //
+      // asin(sqrt(z)) is inaccurate when z is near 1, because asin is vertical
+      // there and blows up the rounding already present in 1 - (small).  Since
+      // x + y == 1 we have asin(sqrt(x)) == acos(sqrt(y)), so evaluate whichever
+      // form keeps the argument near 0.  Otherwise I_x(0.5, 0.5) comes out
+      // quantized for a tiny x or y, e.g. a Student's t with one degree of
+      // freedom near t == 0, which flatlined at exactly 0.5.
+      //
+      T p;
+      if(invert)
+         p = (y < x) ? asin(sqrt(y)) / constants::half_pi<T>() : acos(sqrt(x)) / constants::half_pi<T>();
+      else
+         p = (x < y) ? asin(sqrt(x)) / constants::half_pi<T>() : acos(sqrt(y)) / constants::half_pi<T>();
       if(!normalised)
          p *= constants::pi<T>();
       return p;

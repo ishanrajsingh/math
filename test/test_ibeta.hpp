@@ -292,6 +292,40 @@ void test_spots(T, const char* name)
          static_cast<T>(0.25)),
       static_cast<T>(0.899887084960937500000000000000000000000000000000000000000000L), tolerance);
 
+   //
+   // Arcsine case (a == b == 0.5).  The closed form was evaluated as
+   // asin(sqrt(z)) with z the larger of x and y, so for a tiny x the argument
+   // sat next to 1 where asin is vertical, and the complement lost most of its
+   // digits: at 2^-53 ibetac was out by 5e-9.  The inputs below are powers of
+   // two, so the steep endpoint adds no input-rounding noise of its own.
+   // References are asin(sqrt(x)) * 2/pi and acos(sqrt(x)) * 2/pi to 50 digits.
+   // See https://github.com/scipy/scipy/issues/25667
+   //
+   BOOST_CHECK_CLOSE(
+      ::boost::math::ibeta(
+         static_cast<T>(0.5),
+         static_cast<T>(0.5),
+         static_cast<T>(1) / static_cast<T>(134217728)), // 2^-27
+      static_cast<T>(0.00005495094709930944535395493958902114627690184881589105L), tolerance);
+   BOOST_CHECK_CLOSE(
+      ::boost::math::ibetac(
+         static_cast<T>(0.5),
+         static_cast<T>(0.5),
+         static_cast<T>(1) / static_cast<T>(134217728)), // 2^-27
+      static_cast<T>(0.9999450490529006905546460450604109788537230981511841L), tolerance);
+   BOOST_CHECK_CLOSE(
+      ::boost::math::ibeta(
+         static_cast<T>(0.5),
+         static_cast<T>(0.5),
+         static_cast<T>(1) / static_cast<T>(9007199254740992)), // 2^-53
+      static_cast<T>(0.0000000067078792762540734277248202641464121669004680478023L), tolerance);
+   BOOST_CHECK_CLOSE(
+      ::boost::math::ibetac(
+         static_cast<T>(0.5),
+         static_cast<T>(0.5),
+         static_cast<T>(1) / static_cast<T>(9007199254740992)), // 2^-53
+      static_cast<T>(0.99999999329212072374592657227517973585358783309953L), tolerance);
+
    // very naive check on derivative:
    using namespace std;  // For ADL of std functions
    tolerance = boost::math::tools::epsilon<T>() * 10000; // 100 eps
